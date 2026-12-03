@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, Eye, EyeOff, CheckCircle2, XCircle, User } from "lucide-react";
 import { signUp } from "@/lib/auth-client";
+import { exchangeSessionForJwt } from "@/lib/api-client";
 import { validatePassword, isValidUrl } from "@/lib/validators";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,7 +64,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      const { error } = await signUp.email({
+      const { data, error } = await signUp.email({
         name: name.trim(),
         email: email.trim(),
         password,
@@ -74,6 +75,11 @@ export default function RegisterPage() {
         toast.error(error.message || "Registration failed. Please try again.");
         return;
       }
+
+      // Exchange verified BetterAuth session for your Express API JWT
+      const userEmail = data?.user?.email || email.trim();
+      const userName = data?.user?.name || name.trim();
+      await exchangeSessionForJwt(userEmail, userName);
 
       toast.success("Account created! Welcome to the community.");
       router.push("/");
@@ -214,10 +220,7 @@ export default function RegisterPage() {
         <CardFooter className="justify-center">
           <p className="text-sm text-muted-foreground">
             Already have an account?{" "}
-            <Link
-              href="/login"
-              className="font-medium text-primary hover:underline"
-            >
+            <Link href="/login" className="font-medium text-primary hover:underline">
               Log in
             </Link>
           </p>

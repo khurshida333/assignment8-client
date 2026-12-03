@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { signIn } from "@/lib/auth-client";
+import { exchangeSessionForJwt } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,7 +40,7 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const { error } = await signIn.email({
+      const { data, error } = await signIn.email({
         email: email.trim(),
         password,
       });
@@ -48,6 +49,11 @@ export default function LoginPage() {
         toast.error(error.message || "Invalid email or password.");
         return;
       }
+
+      // Exchange verified session for your Express API JWT
+      const userEmail = data?.user?.email || email.trim();
+      const userName = data?.user?.name || "Volunteer";
+      await exchangeSessionForJwt(userEmail, userName);
 
       toast.success("Logged in successfully!");
       router.push(callbackUrl);

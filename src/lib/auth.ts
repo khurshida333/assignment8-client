@@ -10,7 +10,7 @@ const globalForMongo = globalThis as unknown as { mongoClient?: MongoClient };
 const client = globalForMongo.mongoClient ?? new MongoClient(uri);
 if (process.env.NODE_ENV !== "production") globalForMongo.mongoClient = client;
 
-const db = client.db();
+const db = client.db("lets-help");
 
 export const auth = betterAuth({
   database: mongodbAdapter(db, { client }),
