@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   HandHeart,
   MapPin,
+  Plus,
   ShieldCheck,
   Sparkles,
   Sprout,
@@ -26,6 +27,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+
+interface MomentPhoto {
+  url: string;
+  caption?: string;
+}
+
+interface EventMomentItem {
+  _id: string;
+  title: string;
+  tag: string;
+  area: string;
+  photos: MomentPhoto[];
+}
 
 const FEATURES = [
   {
@@ -82,9 +96,17 @@ function formatEventDate(dateStr: string) {
   });
 }
 
+function getAdaptiveGridClass(count: number) {
+  if (count === 1) return "grid grid-cols-1 gap-6 max-w-md mx-auto";
+  if (count === 2) return "grid grid-cols-1 gap-6 md:grid-cols-2";
+  return "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3";
+}
+
 export default function HomePage() {
   const [recentEvents, setRecentEvents] = useState<SocialEvent[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
+  const [moments, setMoments] = useState<EventMomentItem[]>([]);
+  const [loadingMoments, setLoadingMoments] = useState(true);
   const [newsletterEmail, setNewsletterEmail] = useState("");
 
   useEffect(() => {
@@ -115,6 +137,35 @@ export default function HomePage() {
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadMoments() {
+      try {
+        const res = await apiRequest<{
+          success: boolean;
+          data: EventMomentItem[];
+        }>("/api/moments");
+        if (active && Array.isArray(res.data)) {
+          setMoments(res.data.slice(0, 3));
+        }
+      } catch {
+        if (active) {
+          setMoments([]);
+        }
+      } finally {
+        if (active) {
+          setLoadingMoments(false);
+        }
+      }
+    }
+
+    loadMoments();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newsletterEmail.trim()) {
@@ -125,37 +176,107 @@ export default function HomePage() {
     setNewsletterEmail("");
   };
 
+  const displayGallery =
+    moments.length > 0
+      ? moments.map((m) => ({
+          id: m._id,
+          title: m.title,
+          area: m.area,
+          tag: m.tag,
+          image:
+            m.photos?.[0]?.url ||
+            "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=900&q=80",
+          photoCount: m.photos?.length || 0,
+        }))
+      : GALLERY_ITEMS.map((g) => ({
+          id: g.title,
+          title: g.title,
+          area: g.area,
+          tag: g.tag,
+          image: g.image,
+          photoCount: null as number | null,
+        }));
+  
   return (
     <div className="space-y-20 pb-16">
       {/* 1. Hero Banner */}
-      <section className="border-b bg-gradient-to-b from-primary/10 via-background to-background">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
-          <div className="max-w-3xl space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full border bg-background px-3.5 py-1 text-xs font-medium text-primary shadow-sm">
-              <Sprout className="h-3.5 w-3.5" />
-              Community-Driven Social Action
-            </span>
+      <section className="relative overflow-hidden border-b bg-gradient-to-br from-emerald-500/10 via-background to-teal-500/5">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            {/* Left: Clear Value Proposition & Actions */}
+            <div className="space-y-6 lg:col-span-7">
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">
+                <Sprout className="h-3.5 w-3.5" />
+                Community-Driven Social Action
+              </span>
 
-            <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Turn Local Compassion Into Real Community Impact
-            </h1>
+              <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-5xl lg:leading-[1.12]">
+                Turn Local Compassion Into Real Community Impact
+              </h1>
 
-            <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Discover nearby social service events, organize winter relief or
-              tree plantation drives, and team up with neighbors to build
-              stronger, cleaner communities.
-            </p>
+              <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Discover nearby social service events, organize winter relief or
+                tree plantation drives, and team up with neighbors to build
+                stronger, cleaner communities.
+              </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <Button asChild size="lg">
-                <Link href="/events" className="gap-2">
-                  Explore Upcoming Events
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link href="/create-event">Host an Event</Link>
-              </Button>
+              <div className="flex flex-wrap items-center gap-3.5 pt-1">
+                <Button asChild size="lg" className="shadow-sm">
+                  <Link href="/events" className="gap-2">
+                    Explore Upcoming Events
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="lg" className="bg-background">
+                  <Link href="/create-event">Host an Event</Link>
+                </Button>
+              </div>
+            </div>
+
+            {/* Right: Single Clean Community Spotlight Card */}
+            <div className="lg:col-span-5">
+              <Card className="overflow-hidden rounded-2xl border-border/70 bg-card/95 shadow-md">
+                <div className="relative h-52 w-full overflow-hidden bg-muted">
+                  <Image
+                    src="https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1000&q=80"
+                    alt="Volunteers working together in the community"
+                    fill
+                    unoptimized
+                    sizes="(max-width: 1024px) 100vw, 40vw"
+                    className="object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+                  <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-white">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-white/90">
+                      Neighborhood Drives
+                    </span>
+                    <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium backdrop-blur-xs">
+                      {recentEvents.length} Active
+                    </span>
+                  </div>
+                </div>
+
+                <CardContent className="space-y-4 p-5">
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-bold text-foreground">
+                      Join a Drive or Share Field Moments
+                    </h2>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      Sign up for upcoming initiatives or post up to 10 photos
+                      from your latest community outreach.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                    <Button asChild size="sm" variant="secondary">
+                      <Link href="/add-moment">Add Event Moments</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="ghost">
+                      <Link href="/gallery">Browse Gallery</Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           </div>
         </div>
@@ -178,7 +299,7 @@ export default function HomePage() {
             return (
               <Card
                 key={item.title}
-                className="flex h-full flex-col justify-between"
+                className="flex h-full flex-col justify-between transition hover:border-primary/40 hover:shadow-sm"
               >
                 <CardHeader className="space-y-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -199,7 +320,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Recent Upcoming Events Section (up to 6 from MongoDB) */}
+      {/* 3. Recent Upcoming Events Section */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
@@ -210,25 +331,34 @@ export default function HomePage() {
               Next community service drives scheduled in your area.
             </p>
           </div>
-          <Button asChild variant="ghost" className="self-start sm:self-auto">
-            <Link href="/events" className="gap-1.5">
-              View All Events
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <Button asChild variant="outline" size="sm" className="gap-1.5">
+              <Link href="/create-event">
+                <Plus className="h-3.5 w-3.5" />
+                Create Event
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/events" className="gap-1.5">
+                View All Events
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
         </div>
 
         {loadingEvents ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, idx) => (
-              <Card key={idx} className="overflow-hidden">
-                <div className="h-48 w-full animate-pulse bg-muted" />
-                <CardHeader className="space-y-2">
-                  <div className="h-5 w-3/4 animate-pulse rounded bg-muted" />
-                  <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <Card key={idx} className="overflow-hidden border-border/60">
+                <div className="h-52 w-full animate-pulse bg-muted" />
+                <CardHeader className="space-y-2.5">
+                  <div className="h-5 w-3/4 animate-pulse rounded-md bg-muted" />
+                  <div className="h-4 w-full animate-pulse rounded-md bg-muted" />
+                  <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />
                 </CardHeader>
                 <CardFooter>
-                  <div className="h-9 w-full animate-pulse rounded bg-muted" />
+                  <div className="h-10 w-full animate-pulse rounded-md bg-muted" />
                 </CardFooter>
               </Card>
             ))}
@@ -247,46 +377,75 @@ export default function HomePage() {
             </Button>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className={getAdaptiveGridClass(recentEvents.length)}>
             {recentEvents.map((event) => (
               <Card
                 key={event._id}
-                className="flex h-full flex-col overflow-hidden transition hover:shadow-md"
+                className="group flex h-full flex-col overflow-hidden rounded-2xl border-border/70 bg-card shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
               >
-                <div className="h-48 w-full overflow-hidden bg-muted">
+                {/* Cover Image with Category Pill & Subtle Bottom Scrim */}
+                <div className="relative h-52 w-full overflow-hidden bg-muted">
                   <Image
                     src={event.thumbnailUrl}
                     alt={event.title}
                     fill
+                    unoptimized
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    className="object-cover"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
                   />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+
+                  <span className="absolute left-3.5 top-3.5 rounded-full bg-background/95 px-3 py-1 text-xs font-semibold text-primary shadow-xs backdrop-blur-xs">
+                    {event.eventType}
+                  </span>
+
+                  <span className="absolute bottom-3 left-3.5 inline-flex items-center gap-1.5 rounded-md bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-xs">
+                    <Calendar className="h-3.5 w-3.5 text-primary-foreground/90" />
+                    {formatEventDate(event.eventDate)}
+                  </span>
                 </div>
 
-                <CardHeader className="flex-1 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                      {event.eventType}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <Calendar className="h-3.5 w-3.5" />
-                      {formatEventDate(event.eventDate)}
-                    </span>
-                  </div>
-
-                  <CardTitle className="line-clamp-1 text-lg font-semibold">
+                {/* Title, Summary & Location */}
+                <CardHeader className="flex-1 space-y-2.5 p-5">
+                  <CardTitle className="line-clamp-1 text-lg font-bold tracking-tight text-foreground transition-colors group-hover:text-primary">
                     {event.title}
                   </CardTitle>
 
-                  <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-                    <MapPin className="h-4 w-4 shrink-0 text-primary" />
-                    <span className="line-clamp-1">{event.location}</span>
-                  </p>
+                  {event.description && (
+                    <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                      {event.description}
+                    </p>
+                  )}
+
+                  <div className="space-y-1.5 pt-1 text-xs text-muted-foreground sm:text-sm">
+                    <p className="flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4 shrink-0 text-primary" />
+                      <span className="line-clamp-1 font-medium text-foreground/85">
+                        {event.location}
+                      </span>
+                    </p>
+                    {(event.creatorName || event.creatorEmail) && (
+                      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <Users className="h-3.5 w-3.5 shrink-0 text-primary/80" />
+                        <span className="truncate">
+                          Hosted by {event.creatorName || event.creatorEmail}
+                        </span>
+                      </p>
+                    )}
+                  </div>
                 </CardHeader>
 
-                <CardFooter className="pt-0">
-                  <Button asChild variant="outline" className="w-full">
-                    <Link href={`/events/${event._id}`}>View Event</Link>
+                {/* Action Footer */}
+                <CardFooter className="border-t bg-muted/20 px-5 py-3.5">
+                  <Button
+                    asChild
+                    variant="secondary"
+                    className="w-full justify-between font-medium transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
+                  >
+                    <Link href={`/events/${event._id}`}>
+                      <span>View Event</span>
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                    </Link>
                   </Button>
                 </CardFooter>
               </Card>
@@ -295,47 +454,88 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* 4. Static Gallery Section */}
+      {/* 4. Dynamic Community Moments Gallery Section */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 max-w-2xl space-y-2">
-          <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Community Moments Gallery
-          </h2>
-          <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Snapshots from grassroots volunteer efforts across local
-            neighborhoods.
-          </p>
+        <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="max-w-2xl space-y-2">
+            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Community Moments Gallery
+            </h2>
+            <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Snapshots from grassroots volunteer efforts across local
+              neighborhoods.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/add-moment">Add Event Moments</Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="gap-1.5">
+              <Link href="/gallery">
+                Full Gallery
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {GALLERY_ITEMS.map((item) => (
-            <Card
-              key={item.title}
-              className="flex h-full flex-col overflow-hidden"
-            >
-              <div className="relative h-48 w-full overflow-hidden bg-muted">
-                <Image
-                  src={item.image}
-                  alt={item.title}
-                  fill
-                  unoptimized
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                  className="object-cover"
-                />
-              </div>
-              <CardHeader className="flex-1 space-y-1.5">
-                <span className="inline-flex w-fit items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
-                  <Sparkles className="h-3 w-3" />
-                  {item.tag}
-                </span>
-                <CardTitle className="text-base font-semibold">
-                  {item.title}
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">{item.area}</p>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
+        {loadingMoments ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, idx) => (
+              <Card key={idx} className="overflow-hidden">
+                <div className="h-48 w-full animate-pulse bg-muted" />
+                <CardHeader className="space-y-2">
+                  <div className="h-4 w-20 animate-pulse rounded bg-muted" />
+                  <div className="h-5 w-3/4 animate-pulse rounded bg-muted" />
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className={getAdaptiveGridClass(displayGallery.length)}>
+            {displayGallery.map((item) => (
+              <Link
+                key={item.id}
+                href="/gallery"
+                className="group block h-full"
+              >
+                <Card className="flex h-full flex-col overflow-hidden transition hover:border-primary/40 hover:shadow-md">
+                  <div className="relative h-48 w-full overflow-hidden bg-muted">
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      unoptimized
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      className="object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <CardHeader className="flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex w-fit items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                        <Sparkles className="h-3 w-3" />
+                        {item.tag}
+                      </span>
+                      {item.photoCount !== null && (
+                        <span className="text-xs text-muted-foreground">
+                          {item.photoCount}{" "}
+                          {item.photoCount === 1 ? "photo" : "photos"}
+                        </span>
+                      )}
+                    </div>
+                    <CardTitle className="line-clamp-1 text-base font-semibold">
+                      {item.title}
+                    </CardTitle>
+                    <p className="line-clamp-1 text-sm text-muted-foreground">
+                      {item.area}
+                    </p>
+                  </CardHeader>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* 5. Newsletter Section */}
