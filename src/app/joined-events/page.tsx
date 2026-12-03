@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { toast } from "sonner";
 import { Calendar, CheckCircle2, MapPin } from "lucide-react";
 import { RouteGuard } from "@/components/ui/RouteGuard";
 import { useSession } from "@/lib/auth-client";
-import Image from "next/image";
 import {
   apiRequest,
   exchangeSessionForJwt,
@@ -22,30 +22,58 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
+interface PopulatedEventData {
+  _id?: string;
+  id?: string;
+  title?: string;
+  description?: string;
+  eventType?: EventCategory;
+  location?: string;
+  eventDate?: string;
+  thumbnailUrl?: string;
+}
+
 interface JoinedEventRecord {
   _id: string;
-  eventId: string;
+  eventId: string | PopulatedEventData;
   userEmail: string;
   userName?: string;
   eventTitle?: string;
   eventType?: EventCategory;
   eventLocation?: string;
-  eventDate: string;
+  eventDate?: string;
   thumbnailUrl?: string;
   joinedAt?: string;
-  event?: {
-    _id: string;
-    title: string;
-    description?: string;
-    eventType?: EventCategory;
-    location?: string;
-    eventDate?: string;
-    thumbnailUrl?: string;
-  };
+  event?: PopulatedEventData;
+}
+
+function getEventDetails(record: JoinedEventRecord): PopulatedEventData | undefined {
+  if (record.event && typeof record.event === "object") {
+    return record.event;
+  }
+  if (record.eventId && typeof record.eventId === "object") {
+    return record.eventId;
+  }
+  return undefined;
+}
+
+function getTargetEventId(record: JoinedEventRecord): string {
+  const details = getEventDetails(record);
+  if (typeof details?._id === "string" && details._id) {
+    return details._id;
+  }
+  if (typeof details?.id === "string" && details.id) {
+    return details.id;
+  }
+  if (typeof record.eventId === "string") {
+    return record.eventId;
+  }
+  return "";
 }
 
 function normalizeJoinedDate(record: JoinedEventRecord): string {
-  return record.event?.eventDate || record.eventDate || "";
+  const details = getEventDetails(record);
+  return details?.eventDate || record.eventDate || "";
 }
 
 function formatDate(dateString: string): string {
@@ -175,29 +203,31 @@ function JoinedEventsContent() {
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {joinedList.map((item) => {
+            const details = getEventDetails(item);
             const title =
-              item.event?.title || item.eventTitle || "Community Service Event";
+              details?.title || item.eventTitle || "Community Service Event";
             const location =
-              item.event?.location || item.eventLocation || "Local Area";
+              details?.location || item.eventLocation || "Local Area";
             const eventType =
-              item.event?.eventType || item.eventType || "Community";
+              details?.eventType || item.eventType || "Community";
             const eventDate = normalizeJoinedDate(item);
             const thumbnail =
-              item.event?.thumbnailUrl ||
+              details?.thumbnailUrl ||
               item.thumbnailUrl ||
               "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=900&q=80";
-            const targetId = item.event?._id || item.eventId;
+            const targetId = getTargetEventId(item);
 
             return (
               <Card
                 key={item._id}
                 className="flex h-full flex-col overflow-hidden transition hover:shadow-md"
               >
-                <div className="h-44 w-full overflow-hidden bg-muted">
+                <div className="relative h-44 w-full overflow-hidden bg-muted">
                   <Image
                     src={thumbnail}
                     alt={title}
                     fill
+                    unoptimized
                     sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                     className="object-cover"
                   />
@@ -231,9 +261,22 @@ function JoinedEventsContent() {
                 </CardHeader>
 
                 <CardFooter className="pt-0">
-                  <Button asChild variant="outline" className="w-full">
-                    <Link href={`/events/${targetId}`}>View Event Details</Link>
-                  </Button>
+                  {targetId ? (
+                    <Button asChild variant="outline" className="w-full">
+                      <Link href={`/events/${targetId}`}>
+                        View Event Details
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      disabled
+                    >
+                      Details Unavailable
+                    </Button>
+                  )}
                 </CardFooter>
               </Card>
             );
