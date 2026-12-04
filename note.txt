@@ -31,3 +31,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 ```
 
 
+problem:a rule in React 19 or ESLintreact-hooks/set-state-in-effect , where useEffectdirect calls inside setStateare discouraged.
+Solution:
+ If you have set this to prevent browser autofill:
+ If the browser stores the previously saved email-password and you want to prevent it,
+  use it useEffect instead of <form> or <input>in the tag :autoComplete="off"
+tsx
+<Input
+  type="email"
+  autoComplete="off"
+  value={email}
+  onChange={(e) => setEmail(e.target.value)}
+/>

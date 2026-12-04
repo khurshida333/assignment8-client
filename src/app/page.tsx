@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api-client";
+import { useSession } from "@/lib/auth-client";
 import type { SocialEvent } from "@/types/event";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,6 +41,9 @@ interface EventMomentItem {
   area: string;
   photos: MomentPhoto[];
 }
+
+const NEWSLETTER_STORAGE_PREFIX = "letshelp_newsletter_email:";
+const NEWSLETTER_EVENT = "letshelp-newsletter-change";
 
 const FEATURES = [
   {
@@ -102,12 +106,52 @@ function getAdaptiveGridClass(count: number) {
   return "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3";
 }
 
+function getStorageKeyForEmail(email?: string | null) {
+  if (!email) return null;
+  return `${NEWSLETTER_STORAGE_PREFIX}${email.trim().toLowerCase()}`;
+}
+
+function subscribeNewsletter(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const onChange = () => callback();
+  window.addEventListener("storage", onChange);
+  window.addEventListener(NEWSLETTER_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(NEWSLETTER_EVENT, onChange);
+  };
+}
+
+function getNewsletterSnapshotForUser(email?: string | null): string | null {
+  if (typeof window === "undefined") return null;
+  const key = getStorageKeyForEmail(email);
+  if (!key) return null;
+  return localStorage.getItem(key);
+}
+
+function getNewsletterServerSnapshot(): string | null {
+  return null;
+}
+
 export default function HomePage() {
+  const { data: session, isPending: isSessionPending } = useSession();
+  const userEmail = session?.user?.email?.trim().toLowerCase() || "";
+  const isLoggedIn = Boolean(userEmail);
+
+  const savedNewsletterEmail = useSyncExternalStore(
+    subscribeNewsletter,
+    () => getNewsletterSnapshotForUser(userEmail),
+    getNewsletterServerSnapshot,
+  );
+
   const [recentEvents, setRecentEvents] = useState<SocialEvent[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(true);
   const [moments, setMoments] = useState<EventMomentItem[]>([]);
   const [loadingMoments, setLoadingMoments] = useState(true);
-  const [newsletterEmail, setNewsletterEmail] = useState("");
+
+  const isSubscribed = isLoggedIn && savedNewsletterEmail === userEmail;
+  const subscribedEmail = isSubscribed ? savedNewsletterEmail : null;
+  const displayedEmail = isLoggedIn ? userEmail : "";
 
   useEffect(() => {
     let active = true;
@@ -168,12 +212,18 @@ export default function HomePage() {
 
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newsletterEmail.trim()) {
-      toast.error("Please enter an email address.");
+
+    if (!isLoggedIn || !userEmail) {
+      toast.error("Please log in first to subscribe with your account email.");
       return;
     }
-    toast.success("Subscribed to community service updates!");
-    setNewsletterEmail("");
+
+    const storageKey = getStorageKeyForEmail(userEmail);
+    if (!storageKey) return;
+
+    localStorage.setItem(storageKey, userEmail);
+    window.dispatchEvent(new Event(NEWSLETTER_EVENT));
+    toast.success(`Subscribed ${userEmail} to community service updates!`);
   };
 
   const displayGallery =
@@ -196,11 +246,11 @@ export default function HomePage() {
           image: g.image,
           photoCount: null as number | null,
         }));
-  
+
   return (
     <div className="space-y-20 pb-16">
       {/* 1. Hero Banner */}
-      <section className="relative overflow-hidden border-b bg-gradient-to-br from-emerald-500/10 via-background to-teal-500/5">
+      <section className="relative overflow-hidden border-b bg-gradient-to-br from-slate-200/60 via-background to-gray-100/80">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
             {/* Left: Clear Value Proposition & Actions */}
@@ -227,7 +277,12 @@ export default function HomePage() {
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </Button>
-                <Button asChild variant="outline" size="lg" className="bg-background">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="lg"
+                  className="bg-background"
+                >
                   <Link href="/create-event">Host an Event</Link>
                 </Button>
               </div>
@@ -235,7 +290,7 @@ export default function HomePage() {
 
             {/* Right: Single Clean Community Spotlight Card */}
             <div className="lg:col-span-5">
-              <Card className="overflow-hidden rounded-2xl border-border/70 bg-card/95 shadow-md">
+              <Card className="gap-0 overflow-hidden rounded-2xl border-border/70 bg-card/95 p-0 shadow-md">
                 <div className="relative h-52 w-full overflow-hidden bg-muted">
                   <Image
                     src="https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1000&q=80"
@@ -350,14 +405,17 @@ export default function HomePage() {
         {loadingEvents ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, idx) => (
-              <Card key={idx} className="overflow-hidden border-border/60">
+              <Card
+                key={idx}
+                className="gap-0 overflow-hidden border-border/60 p-0"
+              >
                 <div className="h-52 w-full animate-pulse bg-muted" />
-                <CardHeader className="space-y-2.5">
+                <CardHeader className="space-y-2.5 p-5">
                   <div className="h-5 w-3/4 animate-pulse rounded-md bg-muted" />
                   <div className="h-4 w-full animate-pulse rounded-md bg-muted" />
                   <div className="h-4 w-2/3 animate-pulse rounded-md bg-muted" />
                 </CardHeader>
-                <CardFooter>
+                <CardFooter className="border-t px-5 py-3.5">
                   <div className="h-10 w-full animate-pulse rounded-md bg-muted" />
                 </CardFooter>
               </Card>
@@ -381,7 +439,7 @@ export default function HomePage() {
             {recentEvents.map((event) => (
               <Card
                 key={event._id}
-                className="group flex h-full flex-col overflow-hidden rounded-2xl border-border/70 bg-card shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
+                className="group flex h-full flex-col gap-0 overflow-hidden rounded-2xl border-border/70 bg-card p-0 shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
               >
                 {/* Cover Image with Category Pill & Subtle Bottom Scrim */}
                 <div className="relative h-52 w-full overflow-hidden bg-muted">
@@ -483,9 +541,9 @@ export default function HomePage() {
         {loadingMoments ? (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             {Array.from({ length: 3 }).map((_, idx) => (
-              <Card key={idx} className="overflow-hidden">
+              <Card key={idx} className="gap-0 overflow-hidden p-0">
                 <div className="h-48 w-full animate-pulse bg-muted" />
-                <CardHeader className="space-y-2">
+                <CardHeader className="space-y-2 p-5">
                   <div className="h-4 w-20 animate-pulse rounded bg-muted" />
                   <div className="h-5 w-3/4 animate-pulse rounded bg-muted" />
                 </CardHeader>
@@ -500,7 +558,7 @@ export default function HomePage() {
                 href="/gallery"
                 className="group block h-full"
               >
-                <Card className="flex h-full flex-col overflow-hidden transition hover:border-primary/40 hover:shadow-md">
+                <Card className="flex h-full flex-col gap-0 overflow-hidden p-0 transition hover:border-primary/40 hover:shadow-md">
                   <div className="relative h-48 w-full overflow-hidden bg-muted">
                     <Image
                       src={item.image}
@@ -511,7 +569,7 @@ export default function HomePage() {
                       className="object-cover transition duration-300 group-hover:scale-105"
                     />
                   </div>
-                  <CardHeader className="flex-1 space-y-1.5">
+                  <CardHeader className="flex-1 space-y-1.5 p-5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="inline-flex w-fit items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
                         <Sparkles className="h-3 w-3" />
@@ -540,7 +598,7 @@ export default function HomePage() {
 
       {/* 5. Newsletter Section */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Card className="bg-primary/5 border-primary/20">
+        <Card className="border-primary/20 bg-primary/5">
           <CardContent className="flex flex-col items-start justify-between gap-6 p-8 md:flex-row md:items-center">
             <div className="max-w-xl space-y-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
@@ -554,6 +612,22 @@ export default function HomePage() {
                 Get alerts when new cleanups, winter clothing distributions, or
                 volunteer opportunities open in your area.
               </p>
+              {isSubscribed && (
+                <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  Subscribed as {subscribedEmail}
+                </p>
+              )}
+              {!isSessionPending && !isLoggedIn && (
+                <p className="text-xs text-muted-foreground">
+                  Log in with your account to subscribe using your email.{" "}
+                  <Link
+                    href="/login?callbackUrl=/"
+                    className="font-semibold text-primary underline underline-offset-4"
+                  >
+                    Log in
+                  </Link>
+                </p>
+              )}
             </div>
 
             <form
@@ -562,13 +636,26 @@ export default function HomePage() {
             >
               <Input
                 type="email"
-                placeholder="Enter your email"
-                value={newsletterEmail}
-                onChange={(e) => setNewsletterEmail(e.target.value)}
-                className="bg-background"
+                placeholder={
+                  isLoggedIn ? "Your account email" : "Log in to subscribe"
+                }
+                value={displayedEmail}
+                readOnly
+                disabled={!isLoggedIn || isSubscribed || isSessionPending}
+                required
+                className="bg-background disabled:cursor-not-allowed disabled:opacity-75"
               />
-              <Button type="submit" className="shrink-0">
-                Subscribe
+              <Button
+                type="submit"
+                disabled={!isLoggedIn || isSubscribed || isSessionPending}
+                variant={isSubscribed ? "secondary" : "default"}
+                className="shrink-0 disabled:opacity-90"
+              >
+                {isSubscribed
+                  ? "Subscribed"
+                  : isLoggedIn
+                    ? "Subscribe"
+                    : "Login Required"}
               </Button>
             </form>
           </CardContent>

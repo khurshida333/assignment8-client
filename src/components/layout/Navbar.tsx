@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
+  CalendarDays,
   ChevronDown,
   HeartHandshake,
+  Home,
+  Images,
   ListChecks,
   LogOut,
   PlusCircle,
@@ -30,11 +34,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+function isRouteActive(
+  pathname: string,
+  href: string,
+  exact = false
+): boolean {
+  if (href === "/") return pathname === "/";
+  if (exact) return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = useSession();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   const user = session?.user;
   const displayName = user?.name || "Volunteer";
@@ -61,37 +76,91 @@ export function Navbar() {
     }
   };
 
+  const homeActive = isRouteActive(pathname, "/", true);
+  const galleryActive = isRouteActive(pathname, "/gallery");
+  const eventsActive = isRouteActive(pathname, "/events");
+  const loginActive = isRouteActive(pathname, "/login");
+  const registerActive = isRouteActive(pathname, "/register");
+
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* App Logo / Name */}
         <Link
           href="/"
+          aria-current={homeActive ? "page" : undefined}
           className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-foreground"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <HeartHandshake className="h-5 w-5" />
+          <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-white p-1 shadow-2xs">
+            {!logoError ? (
+              <Image
+                src="/logo.png"
+                alt="LetsHelp Logo"
+                width={36}
+                height={36}
+                priority
+                onError={() => setLogoError(true)}
+                className="h-full w-full rounded-full object-contain"
+              />
+            ) : (
+              <HeartHandshake className="h-5 w-5 text-primary" />
+            )}
           </span>
           <span>LetsHelp</span>
         </Link>
 
         {/* Navigation & Auth Actions */}
-        <nav className="flex items-center gap-2 sm:gap-4" aria-label="Main Navigation">
+        <nav
+          className="flex items-center gap-1.5 sm:gap-2.5"
+          aria-label="Main Navigation"
+        >
+          {user && (
+            <>
+              <Link
+                href="/gallery"
+                aria-current={galleryActive ? "page" : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  galleryActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+              >
+                <Images className="h-4 w-4 shrink-0" />
+                <span>Gallery</span>
+              </Link>
+
+              <Link
+                href="/"
+                aria-current={homeActive ? "page" : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  homeActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                }`}
+              >
+                <Home className="h-4 w-4 shrink-0" />
+                <span>Home</span>
+              </Link>
+            </>
+          )}
+
           <Link
             href="/events"
-            className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-              pathname === "/events"
+            aria-current={eventsActive ? "page" : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+              eventsActive
                 ? "bg-primary/10 text-primary"
                 : "text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
           >
-            Upcoming Events
+            <CalendarDays className="h-4 w-4 shrink-0" />
+            <span>Upcoming Events</span>
           </Link>
 
           <ThemeToggle />
 
           {isPending ? (
-            <div className="h-9 w-20 animate-pulse rounded-md bg-muted" />
+            <div className="h-9 w-24 animate-pulse rounded-md bg-muted" />
           ) : user ? (
             <div className="flex items-center gap-2">
               <DropdownMenu>
@@ -110,7 +179,7 @@ export function Navbar() {
                     </Avatar>
 
                     {/* Display name revealed on hover */}
-                    <span className="pointer-events-none absolute -bottom-9 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-md bg-popover px-2.5 py-1 text-xs font-medium text-popover-foreground opacity-0 shadow-md border transition-opacity group-hover:opacity-100">
+                    <span className="pointer-events-none absolute -bottom-9 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-md border bg-popover px-2.5 py-1 text-xs font-medium text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100">
                       {displayName}
                     </span>
 
@@ -124,19 +193,43 @@ export function Navbar() {
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href="/create-event" className="flex items-center gap-2 cursor-pointer">
+                    <Link
+                      href="/create-event"
+                      aria-current={
+                        isRouteActive(pathname, "/create-event")
+                          ? "page"
+                          : undefined
+                      }
+                      className="flex cursor-pointer items-center gap-2"
+                    >
                       <PlusCircle className="h-4 w-4" />
                       Create Event
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/manage-events" className="flex items-center gap-2 cursor-pointer">
+                    <Link
+                      href="/manage-events"
+                      aria-current={
+                        isRouteActive(pathname, "/manage-events")
+                          ? "page"
+                          : undefined
+                      }
+                      className="flex cursor-pointer items-center gap-2"
+                    >
                       <ListChecks className="h-4 w-4" />
                       Manage Events
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
-                    <Link href="/joined-events" className="flex items-center gap-2 cursor-pointer">
+                    <Link
+                      href="/joined-events"
+                      aria-current={
+                        isRouteActive(pathname, "/joined-events")
+                          ? "page"
+                          : undefined
+                      }
+                      className="flex cursor-pointer items-center gap-2"
+                    >
                       <HeartHandshake className="h-4 w-4" />
                       Joined Events
                     </Link>
@@ -157,9 +250,32 @@ export function Navbar() {
               </Button>
             </div>
           ) : (
-            <Button asChild size="sm">
-              <Link href="/login">Login</Link>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                asChild
+                variant={loginActive ? "outline" : "ghost"}
+                size="sm"
+              >
+                <Link
+                  href="/login"
+                  aria-current={loginActive ? "page" : undefined}
+                >
+                  Login
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant={registerActive ? "outline" : "default"}
+                size="sm"
+              >
+                <Link
+                  href="/register"
+                  aria-current={registerActive ? "page" : undefined}
+                >
+                  Sign Up
+                </Link>
+              </Button>
+            </div>
           )}
         </nav>
       </div>
