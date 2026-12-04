@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   CheckCircle2,
@@ -21,8 +21,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const callbackParam = searchParams.get("callbackUrl");
+  const destination =
+    callbackParam && callbackParam.startsWith("/") ? callbackParam : "/";
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [photoURL, setPhotoURL] = useState("");
@@ -30,6 +35,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [logoError, setLogoError] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
 
   const hasMinLength = password.length >= 6;
   const hasUppercase = /[A-Z]/.test(password);
@@ -39,7 +45,7 @@ export default function RegisterPage() {
   const getInitials = (fullName: string) => {
     const trimmed = fullName.trim();
     if (!trimmed) return null;
-    const parts = trimmed.split(" ");
+    const parts = trimmed.split(/\s+/);
     if (parts.length === 1) return parts[0][0]?.toUpperCase();
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
   };
@@ -83,7 +89,7 @@ export default function RegisterPage() {
       await exchangeSessionForJwt(userEmail, userName);
 
       toast.success("Account created! Welcome to the community.");
-      router.push("/");
+      router.push(destination);
       router.refresh();
     } catch {
       toast.error("Something went wrong during registration.");
@@ -91,6 +97,11 @@ export default function RegisterPage() {
       setLoading(false);
     }
   };
+
+  const loginHref =
+    destination !== "/"
+      ? `/login?callbackUrl=${encodeURIComponent(destination)}`
+      : "/login";
 
   return (
     <section className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-[#e7ecea] px-4 py-12 dark:bg-[#111514]">
@@ -175,11 +186,14 @@ export default function RegisterPage() {
             </Label>
             <div className="flex items-center gap-3">
               <Avatar className="h-11 w-11 shrink-0 border border-black/15 bg-white dark:border-white/15 dark:bg-[#111514]">
-                <AvatarImage
-                  src={photoURL.trim()}
-                  alt={name || "Profile preview"}
-                  className="object-cover"
-                />
+                {!avatarError && photoURL.trim() ? (
+                  <AvatarImage
+                    src={photoURL.trim()}
+                    alt={name || "Profile preview"}
+                    onError={() => setAvatarError(true)}
+                    className="object-cover"
+                  />
+                ) : null}
                 <AvatarFallback className="bg-white text-xs font-medium text-[#4b5563] dark:bg-[#111514] dark:text-[#d1d5db]">
                   {getInitials(name) || <User className="h-4 w-4" />}
                 </AvatarFallback>
@@ -190,7 +204,10 @@ export default function RegisterPage() {
                 type="url"
                 placeholder="https://example.com/avatar.jpg"
                 value={photoURL}
-                onChange={(e) => setPhotoURL(e.target.value)}
+                onChange={(e) => {
+                  setPhotoURL(e.target.value);
+                  setAvatarError(false);
+                }}
                 className="h-11 rounded-xl border-black/15 bg-white px-4 text-sm text-[#111827] placeholder:text-[#9ca3af] dark:border-white/15 dark:bg-[#111514] dark:text-white"
                 required
               />
@@ -272,7 +289,7 @@ export default function RegisterPage() {
         <p className="mt-6 text-center text-xs text-[#4b5563] dark:text-[#9ca3af]">
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={loginHref}
             className="font-semibold text-[#18221f] underline underline-offset-4 hover:opacity-80 dark:text-[#a7f3d0]"
           >
             Log in
@@ -280,5 +297,13 @@ export default function RegisterPage() {
         </p>
       </div>
     </section>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={<div className="min-h-[calc(100vh-4rem)]" />}>
+      <RegisterForm />
+    </Suspense>
   );
 }

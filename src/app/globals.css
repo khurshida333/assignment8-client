@@ -3,15 +3,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *, .dark-theme, .dark-theme *));
-
-@import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *, .dark-theme, .dark-theme *));
-
-@import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *, .dark-theme, .dark-theme *));
-
 @theme inline {
   --color-border: var(--border);
   --color-input: var(--input);

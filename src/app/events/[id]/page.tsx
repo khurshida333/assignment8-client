@@ -35,6 +35,30 @@ function formatFullDate(dateString: string) {
   });
 }
 
+interface JoinedEventReference {
+  _id?: string;
+  id?: string;
+}
+
+interface JoinRecord {
+  eventId?: string | JoinedEventReference | null;
+  event?: JoinedEventReference | null;
+}
+
+function getJoinedEventId(record: JoinRecord): string | null {
+  const references = [record.event, record.eventId];
+
+  for (const reference of references) {
+    if (typeof reference === "string") return reference;
+    if (reference && typeof reference === "object") {
+      if (typeof reference._id === "string") return reference._id;
+      if (typeof reference.id === "string") return reference.id;
+    }
+  }
+
+  return null;
+}
+
 export default function EventDetailsPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -80,6 +104,49 @@ export default function EventDetailsPage() {
       isMounted = false;
     };
   }, [eventId]);
+
+  // Restore the current user's join status after a reload or direct visit.
+  useEffect(() => {
+    if (!eventId || sessionLoading) return;
+
+    if (!session?.user?.email) return;
+
+    let isMounted = true;
+
+    async function loadJoinStatus() {
+      try {
+        let token = getStoredJwt();
+        if (!token && session?.user?.email) {
+          token = await exchangeSessionForJwt(
+            session.user.email,
+            session.user.name
+          );
+        }
+
+        if (!token) return;
+
+        const res = await apiRequest<{ success: boolean; data: JoinRecord[] }>(
+          "/api/joins/me",
+          { requiresAuth: true }
+        );
+
+        if (!isMounted) return;
+
+        const records = Array.isArray(res.data) ? res.data : [];
+        setHasJoined(
+          records.some((record) => getJoinedEventId(record) === eventId)
+        );
+      } catch {
+        // Join status is best-effort; keep the Join button available.
+      }
+    }
+
+    loadJoinStatus();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [eventId, sessionLoading, session?.user?.email, session?.user?.name]);
 
   const handleJoinEvent = async () => {
     if (!event?._id || sessionLoading) return;

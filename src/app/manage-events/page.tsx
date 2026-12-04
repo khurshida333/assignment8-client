@@ -25,6 +25,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Card,
   CardContent,
   CardFooter,
@@ -76,6 +86,7 @@ function ManageEventsContent() {
   const [myEvents, setMyEvents] = useState<SocialEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<SocialEvent | null>(null);
 
   // Edit state
   const [editingEvent, setEditingEvent] = useState<SocialEvent | null>(null);
@@ -194,7 +205,12 @@ function ManageEventsContent() {
       return;
     }
 
-    if (parsedDate.getTime() <= Date.now()) {
+    // Keep the existing date untouched when editing other fields, but require
+    // any newly selected or changed date to be in the future.
+    const originalDateValue = toDateTimeLocalValue(editingEvent.eventDate);
+    const dateChanged = editDate !== originalDateValue;
+
+    if (dateChanged && parsedDate.getTime() <= Date.now()) {
       toast.error("Updated event date must be in the future.");
       return;
     }
@@ -271,6 +287,7 @@ function ManageEventsContent() {
       });
 
       setMyEvents((prev) => prev.filter((item) => item._id !== event._id));
+      setPendingDelete(null);
       toast.success("Event deleted.");
     } catch (err) {
       toast.error(
@@ -377,7 +394,7 @@ function ManageEventsContent() {
                 <Button
                   type="button"
                   variant="destructive"
-                  onClick={() => handleDeleteEvent(event)}
+                  onClick={() => setPendingDelete(event)}
                   disabled={deletingId === event._id}
                   className="gap-1.5"
                 >
@@ -513,6 +530,50 @@ function ManageEventsContent() {
           </Card>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && deletingId === null) {
+            setPendingDelete(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this event?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete
+                ? `"${pendingDelete.title}" will be permanently removed. This action cannot be undone.`
+                : "This event will be permanently removed."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingId !== null}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deletingId !== null || !pendingDelete}
+              onClick={() => {
+                if (pendingDelete) {
+                  handleDeleteEvent(pendingDelete);
+                }
+              }}
+            >
+              {deletingId !== null ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete Event"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }
