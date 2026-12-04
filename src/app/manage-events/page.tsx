@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { toast } from "sonner";
 import {
   Calendar,
@@ -41,7 +42,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import Image from "next/image";
 
 const EVENT_CATEGORIES: EventCategory[] = [
   "Cleanup",
@@ -98,7 +98,7 @@ function ManageEventsContent() {
   const [editDate, setEditDate] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
- const ensureJwtToken = async (): Promise<string | null> => {
+  const ensureJwtToken = async (): Promise<string | null> => {
     let token = getStoredJwt();
     if (!token && session?.user?.email) {
       token = await exchangeSessionForJwt(
@@ -117,14 +117,7 @@ function ManageEventsContent() {
     async function fetchMyEvents() {
       setLoading(true);
       try {
-        let token = getStoredJwt();
-        if (!token && session?.user?.email) {
-          token = await exchangeSessionForJwt(
-            session.user.email,
-            session.user.name,
-          );
-        }
-
+        const token = await ensureJwtToken();
         if (!token) {
           if (active) {
             toast.error("Session token missing. Please log in again.");
@@ -158,6 +151,7 @@ function ManageEventsContent() {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userEmail, session?.user?.email, session?.user?.name]);
 
   const openEditModal = (event: SocialEvent) => {
@@ -322,9 +316,9 @@ function ManageEventsContent() {
       {loading ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, idx) => (
-            <Card key={idx} className="overflow-hidden">
+            <Card key={idx} className="gap-0 overflow-hidden p-0">
               <div className="h-44 w-full animate-pulse bg-muted" />
-              <CardHeader className="space-y-2">
+              <CardHeader className="space-y-2 p-5">
                 <div className="h-5 w-3/4 animate-pulse rounded bg-muted" />
                 <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
               </CardHeader>
@@ -332,23 +326,25 @@ function ManageEventsContent() {
           ))}
         </div>
       ) : myEvents.length === 0 ? (
-        <Card className="p-12 text-center">
+        <Card className="gap-2 p-12 text-center">
           <h2 className="text-lg font-semibold text-foreground">
             You haven&apos;t created any events yet
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Start a local initiative and manage it right here.
           </p>
-          <Button asChild className="mt-5">
-            <Link href="/create-event">Create Your First Event</Link>
-          </Button>
+          <div className="mt-3">
+            <Button asChild>
+              <Link href="/create-event">Create Your First Event</Link>
+            </Button>
+          </div>
         </Card>
       ) : (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {myEvents.map((event) => (
             <Card
               key={event._id}
-              className="flex h-full flex-col overflow-hidden transition hover:shadow-md"
+              className="flex h-full flex-col gap-0 overflow-hidden p-0 transition hover:shadow-md"
             >
               <div className="relative h-44 w-full overflow-hidden bg-muted">
                 <Image
@@ -360,7 +356,7 @@ function ManageEventsContent() {
                 />
               </div>
 
-              <CardHeader className="flex-1 space-y-2">
+              <CardHeader className="flex-1 space-y-2 p-5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
                     {event.eventType}
@@ -381,7 +377,7 @@ function ManageEventsContent() {
                 </p>
               </CardHeader>
 
-              <CardFooter className="grid grid-cols-2 gap-2.5 pt-0">
+              <CardFooter className="grid grid-cols-2 gap-2.5 border-0 bg-transparent px-5 pb-5 pt-0">
                 <Button
                   type="button"
                   variant="outline"
@@ -414,14 +410,17 @@ function ManageEventsContent() {
       {/* Update Event Modal */}
       {editingEvent && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-[2px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="update-event-title"
         >
-          <Card className="max-h-[90vh] w-full max-w-xl overflow-y-auto shadow-xl">
-            <CardHeader className="flex flex-row items-center justify-between border-b">
-              <CardTitle id="update-event-title" className="text-xl font-bold">
+          <Card className="max-h-[90vh] w-full max-w-xl overflow-y-auto border-border bg-white text-foreground shadow-2xl dark:bg-zinc-950">
+            <CardHeader className="flex flex-row items-center justify-between border-b bg-white dark:bg-zinc-950">
+              <CardTitle
+                id="update-event-title"
+                className="text-xl font-bold text-foreground"
+              >
                 Update Event
               </CardTitle>
               <Button
@@ -435,7 +434,7 @@ function ManageEventsContent() {
               </Button>
             </CardHeader>
 
-            <CardContent className="pt-5">
+            <CardContent className="bg-white pt-5 dark:bg-zinc-950">
               <form onSubmit={handleUpdateEvent} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="edit-title">Event Title</Label>
@@ -443,6 +442,7 @@ function ManageEventsContent() {
                     id="edit-title"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
+                    className="bg-background text-foreground"
                     required
                   />
                 </div>
@@ -456,7 +456,7 @@ function ManageEventsContent() {
                       onChange={(e) =>
                         setEditType(e.target.value as EventCategory)
                       }
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
                     >
                       {EVENT_CATEGORIES.map((category) => (
                         <option key={category} value={category}>
@@ -473,6 +473,7 @@ function ManageEventsContent() {
                       type="datetime-local"
                       value={editDate}
                       onChange={(e) => setEditDate(e.target.value)}
+                      className="bg-background text-foreground"
                       required
                     />
                   </div>
@@ -484,6 +485,7 @@ function ManageEventsContent() {
                     id="edit-location"
                     value={editLocation}
                     onChange={(e) => setEditLocation(e.target.value)}
+                    className="bg-background text-foreground"
                     required
                   />
                 </div>
@@ -495,6 +497,7 @@ function ManageEventsContent() {
                     type="url"
                     value={editThumbnail}
                     onChange={(e) => setEditThumbnail(e.target.value)}
+                    className="bg-background text-foreground"
                     required
                   />
                 </div>
@@ -506,7 +509,7 @@ function ManageEventsContent() {
                     rows={4}
                     value={editDescription}
                     onChange={(e) => setEditDescription(e.target.value)}
-                    className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
                     required
                   />
                 </div>
@@ -540,27 +543,32 @@ function ManageEventsContent() {
           }
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this event?</AlertDialogTitle>
-            <AlertDialogDescription>
+        <AlertDialogContent className="border-border bg-white text-foreground shadow-2xl dark:bg-zinc-950 sm:max-w-md">
+          <AlertDialogHeader className="space-y-2">
+            <AlertDialogTitle className="text-lg font-bold text-foreground">
+              Delete this event?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-relaxed text-muted-foreground">
               {pendingDelete
                 ? `"${pendingDelete.title}" will be permanently removed. This action cannot be undone.`
                 : "This event will be permanently removed."}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deletingId !== null}>
+          <AlertDialogFooter className="mt-2 gap-2 sm:gap-2">
+            <AlertDialogCancel
+              disabled={deletingId !== null}
+              className="border-input bg-background text-foreground hover:bg-accent"
+            >
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
-              variant="destructive"
               disabled={deletingId !== null || !pendingDelete}
               onClick={() => {
                 if (pendingDelete) {
                   handleDeleteEvent(pendingDelete);
                 }
               }}
+              className="bg-red-600 font-medium text-white shadow-xs hover:bg-red-700 focus-visible:ring-red-600"
             >
               {deletingId !== null ? (
                 <>
