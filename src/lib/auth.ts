@@ -5,11 +5,7 @@ import { MongoClient } from "mongodb";
 const uri = process.env.MONGODB_URI!;
 if (!uri) throw new Error("Missing MONGODB_URI in environment variables");
 
-// Cache MongoClient across hot reloads in development
-const globalForMongo = globalThis as unknown as { mongoClient?: MongoClient };
-const client = globalForMongo.mongoClient ?? new MongoClient(uri);
-if (process.env.NODE_ENV !== "production") globalForMongo.mongoClient = client;
-
+const client = new MongoClient(uri);
 const db = client.db("lets-help");
 
 const allowedOrigins = [
