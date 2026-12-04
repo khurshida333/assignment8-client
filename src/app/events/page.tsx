@@ -120,7 +120,7 @@ export default function UpcomingEventsPage() {
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="text"
-              placeholder="Search events by title..."
+              placeholder="Search events..."
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
