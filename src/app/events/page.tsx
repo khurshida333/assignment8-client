@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { toast } from "sonner";
 import { Calendar, MapPin, Search, Sparkles } from "lucide-react";
 import { apiRequest } from "@/lib/api-client";
@@ -9,7 +10,6 @@ import type { SocialEvent } from "@/types/event";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import Image from "next/image";
 
 const EVENT_TYPES = [
   "All",
@@ -156,13 +156,13 @@ export default function UpcomingEventsPage() {
       {loading ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
-            <Card key={index} className="overflow-hidden">
+            <Card key={index} className="gap-0 overflow-hidden p-0">
               <div className="h-48 w-full animate-pulse bg-muted" />
-              <CardHeader className="space-y-2">
+              <CardHeader className="space-y-2 p-5">
                 <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
                 <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
               </CardHeader>
-              <CardFooter>
+              <CardFooter className="px-5 pb-5 pt-0">
                 <div className="h-9 w-full animate-pulse rounded bg-muted" />
               </CardFooter>
             </Card>
@@ -199,7 +199,7 @@ export default function UpcomingEventsPage() {
           {events.map((event) => (
             <Card
               key={event._id}
-              className="flex h-full flex-col overflow-hidden transition hover:shadow-md"
+              className="flex h-full flex-col gap-0 overflow-hidden p-0 transition hover:shadow-md"
             >
               <div className="relative h-48 w-full overflow-hidden bg-muted">
                 <Image
@@ -211,7 +211,7 @@ export default function UpcomingEventsPage() {
                 />
               </div>
 
-              <CardHeader className="flex-1 space-y-2.5">
+              <CardHeader className="flex-1 space-y-2.5 p-5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
                     {event.eventType}
@@ -232,7 +232,7 @@ export default function UpcomingEventsPage() {
                 </p>
               </CardHeader>
 
-              <CardFooter className="pt-0">
+              <CardFooter className="px-5 pb-5 pt-0">
                 <Button asChild className="w-full">
                   <Link href={`/events/${event._id}`}>View Event</Link>
                 </Button>
