@@ -18,64 +18,46 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 # LetsHelp Client
 
-Next.js 16 App Router frontend for a community-service events platform. Users browse/join local social events, organizers create and manage events, and volunteers post photo "moments". This repo is the **client only**; event/auth data comes from a separate API.
+Next.js 16 App Router frontend for a community-service events platform. This repo is **client only**; the Express API lives in the sibling `../lets-help-server` (defaults to `http://localhost:8000`).
 
 ## Commands
 
-```bash
-npm run dev      # next dev (Turbopack + React Compiler)
-npm run build    # production build
-npm run lint     # eslint (flat config)
-```
+- `npm run dev` — Next dev with Turbopack + React Compiler.
+- `npm run lint`, `npm run build`.
+- No test suite. For focused verification use `npx tsc --noEmit` plus manual flows.
 
-There is no test suite configured.
+### Known baseline failures
+
+These predate current work — don't chase them unless the task is to fix them:
+- `npm run lint` fails on `src/components/ui/carousel.tsx` and `src/hooks/use-mobile.ts` (`react-hooks/set-state-in-effect`).
+- `npm run build` / `npx tsc --noEmit` fail type-checking on `src/components/ui/combobox.tsx` and `src/components/ui/pagination.tsx` (`render` / `nativeButton` props).
 
 ## Environment
 
-Copy expected vars into `.env.local` (names only; never commit values):
+`.env.local` (never commit values): `MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXT_PUBLIC_API_URL`.
 
-- `MONGODB_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` — Better Auth server
-- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` — Google OAuth
-- `NEXT_PUBLIC_API_URL` — external backend base URL (defaults to `http://localhost:8000`)
+- `src/lib/auth.ts` throws at import if `MONGODB_URI` is missing; the auth route imports it.
+- `NEXT_PUBLIC_BETTER_AUTH_URL` is optional; unset means Better Auth uses the current origin.
+- There is **no Next.js rewrite/proxy**. The browser calls the Express API directly, so the server's `CLIENT_URL` CORS allowlist must include the client origin.
 
-Note: `src/lib/auth.ts` throws at import if `MONGODB_URI` is missing, and `src/app/api/auth/[...all]/route.ts` imports it. Keep this in mind when running builds/scripts that import the auth route.
+## Auth & API
 
-## Architecture
-
-- `src/app/**/page.tsx` — App Router routes. Nearly every page is a `"use client"` component that fetches in `useEffect`.
-- `src/app/api/auth/[...all]/route.ts` — Better Auth handler (`toNextJsHandler`). The only server route; everything else talks to the external API.
-- `src/components/layout/` — `Navbar`, `Footer`, `ThemeToggle`.
-- `src/components/ui/` — shadcn/ui components (style `radix-nova`, config in `components.json`). Many are unused; don't delete without checking usage.
-- `src/lib/api-client.ts` — all backend calls, JWT storage/exchange.
-- `src/lib/auth-client.ts` — Better Auth React client (`signIn`, `signUp`, `signOut`, `useSession`).
-- `src/lib/validators.ts` — password/URL validation helpers.
-- `src/types/event.ts` — `SocialEvent` / `EventCategory` types.
-- `src/hooks/` — `use-mobile`, `use-highlighted-code`.
-
-### Routes
-
-`/` home + newsletter, `/events`, `/events/[id]`, `/create-event`, `/manage-events`, `/joined-events`, `/gallery`, `/add-moment`, `/login`, `/register`.
-
-## Data & auth patterns
-
-Follow these existing patterns rather than introducing new libraries:
-
-1. **API calls** go through `apiRequest<T>(path, { requiresAuth? })` in `src/lib/api-client.ts`. Responses are expected to be `{ success: boolean; data: T }`; errors throw `Error(data.message)`.
-2. **Auth** is Better Auth for sessions, plus a **JWT exchanged from the session** for the external API:
-   - After login/register or OAuth, call `exchangeSessionForJwt(email, name)`.
-   - The JWT is stored in `localStorage` under `letshelp_jwt`.
-   - `Navbar` auto-syncs the JWT on session change when missing.
-   - `clearStoredJwt()` on logout.
-3. **Protected pages** wrap their content in `<RouteGuard>` (from `@/components/ui/RouteGuard`), which redirects unauthenticated users to `/login?callbackUrl=...`. The pattern is a page component returning `<RouteGuard><XForm /></RouteGuard>`.
-4. **Toasts** use `sonner` (`toast.success` / `toast.error`); `<Toaster />` is mounted in `src/app/layout.tsx`.
-5. **Styling**: Tailwind v4 (CSS-first, see `src/app/globals.css`), shadcn components, `cn` re-exported from `cn` in `src/lib/utils.ts`. Dark mode via `next-themes` class strategy. Use existing spacing/color tokens (`bg-background`, `text-muted-foreground`, `border`, etc.).
-6. **Dates**: format inline with `toLocaleDateString("en-US", ...)`; no shared date utility exists.
+- Two-layer auth: Better Auth cookie session (`src/app/api/auth/[...all]/route.ts`) plus a separate JWT for the Express API in `localStorage` under `letshelp_jwt`.
+- All API calls go through `apiRequest<T>` in `src/lib/api-client.ts`; responses are expected as `{ success, data }`; failures throw `ApiError` with `.status`.
+- `requiresAuth: true` adds `Authorization: Bearer <jwt>`. On 401, `apiRequest` clears the token, re-exchanges once via `authClient.getSession()`, retries once, then throws. Do not add more retries or 403 special-casing (403 means ownership, not auth).
+- `exchangeSessionForJwt(email, name)` runs after login/register and from `Navbar` when a session exists but no JWT is stored. Logout calls `clearStoredJwt()`.
+- Private pages wrap content in `<RouteGuard>` from `src/components/ui/RouteGuard.tsx` (redirects to `/login?callbackUrl=...`). Follow the `<RouteGuard><XForm /></RouteGuard>` split.
 
 ## Conventions & gotchas
 
-- Import alias: `@/*` → `./src/*`.
-- Keep client components explicit with `"use client"` at the top.
-- Remote images are allowed via broad `remotePatterns` in `next.config.ts`; some places use `unoptimized` intentionally.
-- `next.config.ts` enables `cacheComponents`, `partialPrefetching`, `reactCompiler`, and Turbopack CSS rules. Verify Next.js 16 behavior in `node_modules/next/dist/docs/` before changing config or data-fetching.
-- Avoid `setState` directly inside `useEffect` for hydration/autofill workarounds; prefer `autoComplete="off"` and `useSyncExternalStore` (see `ThemeToggle` and the home newsletter). `note.txt` documents the `react-hooks/set-state-in-effect` issue.
-- If adding tooltip usage, wrap with `TooltipProvider` per `note.txt`.
+- Import alias `@/*` → `src/*`. Interactive pages are `"use client"` and fetch in `useEffect`.
+- Tailwind v4 is CSS-first (`src/app/globals.css`); shadcn style is `radix-nova` built on `@base-ui/react` (not classic Radix APIs). `cn` is re-exported from the `cn` npm package in `src/lib/utils.ts`.
+- `src/components/ui/` holds shadcn components; many are unused. Check usage before deleting.
+- `next.config.ts` enables `cacheComponents`, `partialPrefetching`, `reactCompiler`, and a Turbopack CSS loader. Read `node_modules/next/dist/docs/` before changing data fetching or config.
+- Avoid synchronous `setState` in `useEffect` (lint rule); use `useSyncExternalStore` for client-only reads (`ThemeToggle`, home newsletter). `note.txt` documents the autofill/`set-state-in-effect` workaround.
+- Remote images are broadly allowed; many are rendered `unoptimized` intentionally.
+- Using `Tooltip` requires wrapping with `TooltipProvider` per `note.txt`.
+
+## Routes
+
+See `README.md` for the full route table. Private routes: `/create-event`, `/manage-events`, `/joined-events`, `/add-moment`.
