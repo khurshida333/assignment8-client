@@ -12,7 +12,16 @@ if (process.env.NODE_ENV !== "production") globalForMongo.mongoClient = client;
 
 const db = client.db("lets-help");
 
+const allowedOrigins = [
+  "https://assignment8-client-41yi.vercel.app",
+  "http://localhost:3000",
+  process.env.BETTER_AUTH_URL,
+  process.env.NEXT_PUBLIC_APP_URL,
+].filter((origin): origin is string => Boolean(origin));
+
 export const auth = betterAuth({
+  baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: allowedOrigins,
   database: mongodbAdapter(db, { client }),
   emailAndPassword: {
     enabled: true,
