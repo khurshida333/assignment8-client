@@ -45,10 +45,10 @@ function isRouteActive(
 }
 
 function navLinkClass(active: boolean) {
-  return `inline-flex items-center gap-1.5 px-1.5 py-1 text-sm transition-colors underline-offset-4 ${
+  return `relative z-10 inline-flex cursor-pointer items-center gap-1.5 px-1.5 py-1 text-sm transition-colors underline-offset-4 ${
     active
       ? "font-bold text-primary underline decoration-primary decoration-2"
-      : "font-medium text-foreground/80 hover:text-foreground hover:underline"
+      : "font-medium text-foreground/85 hover:text-foreground hover:underline"
   }`;
 }
 
@@ -92,13 +92,13 @@ export function Navbar() {
   const registerActive = isRouteActive(pathname, "/register");
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-background/75">
+    <header className="pointer-events-auto sticky top-0 z-50 w-full border-b border-border/60 bg-background/75 shadow-2xs backdrop-blur-xl backdrop-saturate-150 supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* App Logo / Name */}
         <Link
           href="/"
           aria-current={homeActive ? "page" : undefined}
-          className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-foreground"
+          className="relative z-10 flex cursor-pointer items-center gap-2.5 text-xl font-bold tracking-tight text-foreground"
         >
           <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border bg-white p-1 shadow-2xs">
             {!logoError ? (
@@ -120,7 +120,7 @@ export function Navbar() {
 
         {/* Navigation & Auth Actions */}
         <nav
-          className="flex items-center gap-3 sm:gap-5"
+          className="relative z-10 flex items-center gap-3 sm:gap-5"
           aria-label="Main Navigation"
         >
           {user && (
@@ -175,7 +175,7 @@ export function Navbar() {
                     type="button"
                     title={displayName}
                     aria-label={`Account menu for ${displayName}`}
-                    className="group relative flex items-center gap-1.5 rounded-full border border-border/80 bg-background/90 p-0.5 pr-2 shadow-2xs transition hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="group relative flex cursor-pointer items-center gap-1.5 rounded-full border border-border/80 bg-background/85 p-0.5 pr-2 shadow-2xs backdrop-blur-md transition hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={user.image || ""} alt={displayName} />
@@ -196,53 +196,32 @@ export function Navbar() {
                 <DropdownMenuContent
                   align="end"
                   sideOffset={8}
-                  className="z-50 w-56 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg"
+                  className="z-50 w-56 rounded-xl border bg-white p-1.5 text-foreground shadow-xl dark:bg-zinc-950"
                 >
                   <DropdownMenuLabel className="truncate px-2.5 py-1.5 text-xs font-semibold text-foreground">
                     {displayName}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild className="rounded-lg">
-                    <Link
-                      href="/create-event"
-                      aria-current={
-                        isRouteActive(pathname, "/create-event")
-                          ? "page"
-                          : undefined
-                      }
-                      className="flex cursor-pointer items-center gap-2 px-2.5 py-2 text-sm"
-                    >
-                      <PlusCircle className="h-4 w-4 text-primary" />
-                      Create Event
-                    </Link>
+                  <DropdownMenuItem
+                    onSelect={() => router.push("/create-event")}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm"
+                  >
+                    <PlusCircle className="h-4 w-4 text-primary" />
+                    Create Event
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="rounded-lg">
-                    <Link
-                      href="/manage-events"
-                      aria-current={
-                        isRouteActive(pathname, "/manage-events")
-                          ? "page"
-                          : undefined
-                      }
-                      className="flex cursor-pointer items-center gap-2 px-2.5 py-2 text-sm"
-                    >
-                      <ListChecks className="h-4 w-4 text-primary" />
-                      Manage Events
-                    </Link>
+                  <DropdownMenuItem
+                    onSelect={() => router.push("/manage-events")}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm"
+                  >
+                    <ListChecks className="h-4 w-4 text-primary" />
+                    Manage Events
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild className="rounded-lg">
-                    <Link
-                      href="/joined-events"
-                      aria-current={
-                        isRouteActive(pathname, "/joined-events")
-                          ? "page"
-                          : undefined
-                      }
-                      className="flex cursor-pointer items-center gap-2 px-2.5 py-2 text-sm"
-                    >
-                      <HeartHandshake className="h-4 w-4 text-primary" />
-                      Joined Events
-                    </Link>
+                  <DropdownMenuItem
+                    onSelect={() => router.push("/joined-events")}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-sm"
+                  >
+                    <HeartHandshake className="h-4 w-4 text-primary" />
+                    Joined Events
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -253,7 +232,7 @@ export function Navbar() {
                 size="sm"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="gap-1.5 bg-background/90"
+                className="gap-1.5 bg-background/85 backdrop-blur-md"
               >
                 <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Logout</span>
@@ -265,7 +244,7 @@ export function Navbar() {
                 asChild
                 variant={loginActive ? "outline" : "ghost"}
                 size="sm"
-                className={!loginActive ? "bg-background/60" : undefined}
+                className={!loginActive ? "bg-background/65" : undefined}
               >
                 <Link
                   href="/login"

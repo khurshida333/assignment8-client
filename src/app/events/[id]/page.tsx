@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
@@ -59,7 +59,7 @@ function getJoinedEventId(record: JoinRecord): string | null {
   return null;
 }
 
-export default function EventDetailsPage() {
+function EventDetailsContent() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { data: session, isPending: sessionLoading } = useSession();
@@ -220,9 +220,9 @@ export default function EventDetailsPage() {
 
       {loading ? (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <Card className="overflow-hidden lg:col-span-2">
+          <Card className="gap-0 overflow-hidden p-0 lg:col-span-2">
             <div className="h-56 w-full animate-pulse bg-muted sm:h-64" />
-            <CardHeader className="space-y-3">
+            <CardHeader className="space-y-3 p-6">
               <div className="h-7 w-3/4 animate-pulse rounded bg-muted" />
               <div className="h-4 w-full animate-pulse rounded bg-muted" />
               <div className="h-4 w-5/6 animate-pulse rounded bg-muted" />
@@ -246,7 +246,7 @@ export default function EventDetailsPage() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           {/* Left Column: Compact Cover + Description */}
           <div className="space-y-6 lg:col-span-2">
-            <Card className="overflow-hidden shadow-sm">
+            <Card className="gap-0 overflow-hidden p-0 shadow-sm">
               <div className="relative h-52 w-full overflow-hidden bg-muted sm:h-64">
                 <Image
                   src={event.thumbnailUrl}
@@ -258,7 +258,7 @@ export default function EventDetailsPage() {
                 />
               </div>
 
-              <CardHeader className="space-y-2 border-b pb-5">
+              <CardHeader className="space-y-2 border-b px-6 py-5">
                 <CardTitle className="text-2xl font-bold tracking-tight sm:text-3xl">
                   {event.title}
                 </CardTitle>
@@ -270,7 +270,7 @@ export default function EventDetailsPage() {
                 </p>
               </CardHeader>
 
-              <CardContent className="space-y-3 pt-6">
+              <CardContent className="space-y-3 px-6 py-6">
                 <h2 className="text-base font-semibold text-foreground sm:text-lg">
                   About This Initiative
                 </h2>
@@ -376,5 +376,29 @@ export default function EventDetailsPage() {
         </div>
       )}
     </section>
+  );
+}
+
+export default function EventDetailsPage() {
+  return (
+    <Suspense
+      fallback={
+        <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+          <div className="mb-6 h-8 w-44 animate-pulse rounded bg-muted" />
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+            <Card className="gap-0 overflow-hidden p-0 lg:col-span-2">
+              <div className="h-64 w-full animate-pulse bg-muted" />
+              <CardHeader className="space-y-3 p-6">
+                <div className="h-7 w-2/3 animate-pulse rounded bg-muted" />
+                <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+              </CardHeader>
+            </Card>
+            <Card className="h-64 animate-pulse bg-muted/40" />
+          </div>
+        </section>
+      }
+    >
+      <EventDetailsContent />
+    </Suspense>
   );
 }

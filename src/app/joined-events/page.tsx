@@ -178,9 +178,9 @@ function JoinedEventsContent() {
       {loading ? (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, idx) => (
-            <Card key={idx} className="overflow-hidden">
+            <Card key={idx} className="gap-0 overflow-hidden p-0">
               <div className="h-44 w-full animate-pulse bg-muted" />
-              <CardHeader className="space-y-2">
+              <CardHeader className="space-y-2 p-5">
                 <div className="h-5 w-3/4 animate-pulse rounded bg-muted" />
                 <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
               </CardHeader>
@@ -220,7 +220,7 @@ function JoinedEventsContent() {
             return (
               <Card
                 key={item._id}
-                className="flex h-full flex-col overflow-hidden transition hover:shadow-md"
+                className="flex h-full flex-col gap-0 overflow-hidden p-0 transition hover:shadow-md"
               >
                 <div className="relative h-44 w-full overflow-hidden bg-muted">
                   <Image
@@ -233,7 +233,7 @@ function JoinedEventsContent() {
                   />
                 </div>
 
-                <CardHeader className="flex-1 space-y-2">
+                <CardHeader className="flex-1 space-y-2 p-5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
                       {eventType}
@@ -260,7 +260,7 @@ function JoinedEventsContent() {
                   </CardContent>
                 </CardHeader>
 
-                <CardFooter className="pt-0">
+                <CardFooter className="border-0 bg-transparent px-5 pb-5 pt-0">
                   {targetId ? (
                     <Button asChild variant="outline" className="w-full">
                       <Link href={`/events/${targetId}`}>
