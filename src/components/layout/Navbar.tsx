@@ -44,6 +44,14 @@ function isRouteActive(
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function navLinkClass(active: boolean) {
+  return `inline-flex items-center gap-1.5 px-1.5 py-1 text-sm transition-colors underline-offset-4 ${
+    active
+      ? "font-bold text-primary underline decoration-primary decoration-2"
+      : "font-medium text-foreground/80 hover:text-foreground hover:underline"
+  }`;
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -84,7 +92,7 @@ export function Navbar() {
   const registerActive = isRouteActive(pathname, "/register");
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/85 backdrop-blur-md backdrop-saturate-150 supports-[backdrop-filter]:bg-background/75">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* App Logo / Name */}
         <Link
@@ -112,48 +120,36 @@ export function Navbar() {
 
         {/* Navigation & Auth Actions */}
         <nav
-          className="flex items-center gap-1.5 sm:gap-2.5"
+          className="flex items-center gap-3 sm:gap-5"
           aria-label="Main Navigation"
         >
           {user && (
             <>
               <Link
-                href="/gallery"
-                aria-current={galleryActive ? "page" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  galleryActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                }`}
-              >
-                <Images className="h-4 w-4 shrink-0" />
-                <span>Gallery</span>
-              </Link>
-
-              <Link
                 href="/"
                 aria-current={homeActive ? "page" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  homeActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                }`}
+                className={navLinkClass(homeActive)}
               >
                 <Home className="h-4 w-4 shrink-0" />
                 <span>Home</span>
               </Link>
 
               <Link
+                href="/gallery"
+                aria-current={galleryActive ? "page" : undefined}
+                className={navLinkClass(galleryActive)}
+              >
+                <Images className="h-4 w-4 shrink-0" />
+                <span>Gallery</span>
+              </Link>
+
+              <Link
                 href="/manage-events"
                 aria-current={manageEventsActive ? "page" : undefined}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  manageEventsActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                }`}
+                className={navLinkClass(manageEventsActive)}
               >
                 <ListChecks className="h-4 w-4 shrink-0" />
-                <span>Manage Events</span>
+                <span className="hidden md:inline">Manage Events</span>
               </Link>
             </>
           )}
@@ -161,11 +157,7 @@ export function Navbar() {
           <Link
             href="/events"
             aria-current={eventsActive ? "page" : undefined}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-              eventsActive
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-accent hover:text-foreground"
-            }`}
+            className={navLinkClass(eventsActive)}
           >
             <CalendarDays className="h-4 w-4 shrink-0" />
             <span>Upcoming Events</span>
@@ -183,7 +175,7 @@ export function Navbar() {
                     type="button"
                     title={displayName}
                     aria-label={`Account menu for ${displayName}`}
-                    className="group relative flex items-center gap-1.5 rounded-full border p-0.5 pr-2 transition hover:border-primary focus:outline-none"
+                    className="group relative flex items-center gap-1.5 rounded-full border border-border/80 bg-background/90 p-0.5 pr-2 shadow-2xs transition hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <Avatar className="h-8 w-8">
                       <AvatarImage src={user.image || ""} alt={displayName} />
@@ -193,7 +185,7 @@ export function Navbar() {
                     </Avatar>
 
                     {/* Display name revealed on hover */}
-                    <span className="pointer-events-none absolute -bottom-9 left-1/2 z-50 -translate-x-1/2 whitespace-nowrap rounded-md border bg-popover px-2.5 py-1 text-xs font-medium text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100">
+                    <span className="pointer-events-none absolute right-0 top-11 z-50 whitespace-nowrap rounded-md border bg-popover px-2.5 py-1 text-xs font-medium text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100">
                       {displayName}
                     </span>
 
@@ -201,12 +193,16 @@ export function Navbar() {
                   </button>
                 </DropdownMenuTrigger>
 
-                <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuLabel className="truncate">
+                <DropdownMenuContent
+                  align="end"
+                  sideOffset={8}
+                  className="z-50 w-56 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg"
+                >
+                  <DropdownMenuLabel className="truncate px-2.5 py-1.5 text-xs font-semibold text-foreground">
                     {displayName}
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
+                  <DropdownMenuItem asChild className="rounded-lg">
                     <Link
                       href="/create-event"
                       aria-current={
@@ -214,13 +210,13 @@ export function Navbar() {
                           ? "page"
                           : undefined
                       }
-                      className="flex cursor-pointer items-center gap-2"
+                      className="flex cursor-pointer items-center gap-2 px-2.5 py-2 text-sm"
                     >
-                      <PlusCircle className="h-4 w-4" />
+                      <PlusCircle className="h-4 w-4 text-primary" />
                       Create Event
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
+                  <DropdownMenuItem asChild className="rounded-lg">
                     <Link
                       href="/manage-events"
                       aria-current={
@@ -228,13 +224,13 @@ export function Navbar() {
                           ? "page"
                           : undefined
                       }
-                      className="flex cursor-pointer items-center gap-2"
+                      className="flex cursor-pointer items-center gap-2 px-2.5 py-2 text-sm"
                     >
-                      <ListChecks className="h-4 w-4" />
+                      <ListChecks className="h-4 w-4 text-primary" />
                       Manage Events
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
+                  <DropdownMenuItem asChild className="rounded-lg">
                     <Link
                       href="/joined-events"
                       aria-current={
@@ -242,9 +238,9 @@ export function Navbar() {
                           ? "page"
                           : undefined
                       }
-                      className="flex cursor-pointer items-center gap-2"
+                      className="flex cursor-pointer items-center gap-2 px-2.5 py-2 text-sm"
                     >
-                      <HeartHandshake className="h-4 w-4" />
+                      <HeartHandshake className="h-4 w-4 text-primary" />
                       Joined Events
                     </Link>
                   </DropdownMenuItem>
@@ -257,7 +253,7 @@ export function Navbar() {
                 size="sm"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="gap-1.5"
+                className="gap-1.5 bg-background/90"
               >
                 <LogOut className="h-4 w-4" />
                 <span className="hidden sm:inline">Logout</span>
@@ -269,6 +265,7 @@ export function Navbar() {
                 asChild
                 variant={loginActive ? "outline" : "ghost"}
                 size="sm"
+                className={!loginActive ? "bg-background/60" : undefined}
               >
                 <Link
                   href="/login"
